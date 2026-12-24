@@ -27,10 +27,10 @@ belong to the operator. Values that the paper leaves open are marked `[unstated]
 
 ### Status
 
-The corpus, the environment and the baselines without a language model have been run on the public feeds. Training, inference and
-the experiments have been run end to end with small untrained models in place of the LLMs and with the Transformers backend. The
-full models, the vLLM backend and the operator's records have not been run with this version, so the tables of the paper have not
-yet been regenerated with it.
+The corpus, the environment and the baselines without a language model have been run on the public feeds. Training, gating, inference,
+operation and the experiments have been exercised with small stand-ins for the LLMs, on reduced sizes and with the Transformers backend,
+to test the code and not to obtain results. The full models, the vLLM backend and the operator's records have not been run with this
+version, so the tables of the paper have not yet been regenerated with it.
 
 ## Installation
 

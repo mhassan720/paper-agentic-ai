@@ -207,6 +207,7 @@ def parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s: %(message)s")
+    logging.getLogger("fontTools").setLevel(logging.WARNING)      # reports every font it embeds
     args = parser().parse_args(argv)
     try:
         args.function(Config.load(args.paths, args.params), args)
