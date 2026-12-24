@@ -1,0 +1,24 @@
+SYSTEM: You are a cybersecurity threat analyst. Analyse the provided vulnerability record, together with the retrieved related records, and assess its real-world exploitation urgency.
+
+RETRIEVED RECORDS:
+{retrieved}
+
+INPUT FORMAT:
+  CVE-ID       : {cve_id}
+  CVSS         : {cvss}
+  EPSS         : {e}
+  PoC Available: {p}
+  CWE          : {cwe}
+  ATT&CK       : {t}
+  Affected SW  : {S_aff}
+  Description  : {description}
+
+REASONING INSTRUCTION:
+  Reason over all signals to assess real-world exploitation urgency. Use the retrieved records as background and ground all reasoning in the provided data. Do not infer exploit details absent from the input.
+
+OUTPUT FORMAT (JSON):
+  {
+    "risk_score"  : float [0,1],
+    "confidence"  : float [0,1],
+    "reasoning"   : string
+  }

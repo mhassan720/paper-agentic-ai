@@ -1,0 +1,50 @@
+# Every path below must be set before anything runs. Nothing is bundled with the
+# repository and there is no fallback data: a stage that needs an unset path stops
+# and names it. Run `hiervulex check` to see what is still missing.
+#
+# Relative paths are resolved against the directory that holds this file.
+# To keep local paths out of version control, copy this file to
+# configs/paths.local.yaml and pass `--paths configs/paths.local.yaml`.
+
+# Public vulnerability intelligence (Section 6.2.1).
+# scripts/download_data.py retrieves all of these and prints the values to use.
+raw:
+  nvd_dir:          # directory with one NVD JSON 2.0 file per disclosure year
+  epss_csv:         # EPSS daily score file used for the corpus (.csv or .csv.gz)
+  epss_out_of_time_csv:  # EPSS daily score file that covers the 2025 disclosures
+  kev_json:         # CISA Known Exploited Vulnerabilities catalogue (.json)
+  exploitdb_csv:    # Exploit Database index, files_exploits.csv
+  cwe_xml:          # MITRE CWE list (.xml or .xml.zip)
+  capec_file:       # MITRE CAPEC list (.xml, or the STIX 2.1 bundle .json)
+  attack_stix:      # MITRE ATT&CK enterprise STIX 2.1 bundle (.json)
+
+# Operator export of the industrial use case (Section 6.1).
+# Column definitions are in docs/DATA.md. These records are confidential to the
+# operator and have to be requested from it.
+use_case:
+  asset_inventory:
+  segments:
+  permitted_flows:
+  software_inventory:
+  control_coverage:
+  change_history:
+  alerts:
+  triage_decisions:
+
+# Records of the analyst review session (Section 6.8.2), see docs/DATA.md.
+analyst_review:
+  case_records:
+  questionnaire:
+
+# Local directories (or Hugging Face identifiers) of the base models (Section 6.2.4).
+models:
+  llama_3_1_8b:     # Llama 3.1 8B Instruct: task agents, Single-Agent, RAG-LLM
+  mistral_7b:       # Mistral-7B Instruct: Supervisor Agent
+  llama_3_2_3b:     # Table 13
+  qwen3_8b:         # Table 13
+  gemma_3_12b:      # Table 13
+  securebert:       # SecureBERT-CVE baseline
+  embedding:        # sentence encoder for the RAG-LLM index
+
+# Everything the code produces (corpus, adapters, caches, results) goes here.
+work_dir:

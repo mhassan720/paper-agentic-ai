@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+# data, model weights and run outputs never belong in the repository
+/data/
+/work/
+/results/
+*.sqlite
+*.safetensors
+configs/paths.local.yaml

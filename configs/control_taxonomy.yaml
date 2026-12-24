@@ -1,0 +1,37 @@
+# Weakness classes, the control category each one maps to (Section 5.2) and the
+# control families that count towards ctrl_cov in Equation (3).
+#
+# A CVE belongs to the first class whose roots contain its CWE or one of the CWE's
+# ancestors in the MITRE research view (CWE-1000). The paper names CWE-287, CWE-269,
+# CWE-94 and CWE-502 as examples; the remaining roots and the `families` lists are
+# [unstated], see docs/IMPLEMENTATION_NOTES.md.
+
+control_families: [network_segmentation, host_firewall, endpoint_protection, patch_management]
+
+control_categories:
+  - access control
+  - network segmentation
+  - input validation
+  - patch management
+  - logging and monitoring
+
+weakness_classes:
+  - name: authentication_and_privilege
+    category: access control
+    roots: [CWE-284, CWE-287, CWE-269, CWE-285, CWE-522]
+    families: [network_segmentation, endpoint_protection, patch_management]
+  - name: injection_and_deserialisation
+    category: input validation
+    roots: [CWE-74, CWE-502, CWE-20]
+    families: [host_firewall, endpoint_protection, patch_management]
+  - name: network_boundary
+    category: network segmentation
+    roots: [CWE-918, CWE-441, CWE-319, CWE-300, CWE-406]
+    families: [network_segmentation, host_firewall]
+  - name: vendor_fix_available
+    category: patch management
+    requires_vendor_fix: true
+    families: [endpoint_protection, patch_management]
+  - name: other
+    category: logging and monitoring
+    families: [endpoint_protection, patch_management]

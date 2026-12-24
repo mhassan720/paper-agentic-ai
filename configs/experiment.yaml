@@ -1,0 +1,272 @@
+# Parameters of the framework and of its evaluation.
+#
+# Each block names the section or equation it comes from. Entries marked [unstated]
+# are needed to run the method but are not given a value in the paper; they are
+# listed with their rationale in docs/IMPLEMENTATION_NOTES.md.
+
+runs: 20                       # repetitions of every experiment (Section 6)
+base_seed: 2024                # run i uses base_seed + i [unstated]
+n_jobs: 4                      # worker processes for the replayed (non-LLM) runs
+
+# ---------------------------------------------------------------- Phase 1 (5.1, 6.2.1)
+corpus:
+  first_year: 2019
+  last_year: 2024
+  cvss_version: "3.1"
+  placeholder_cwe: [NVD-CWE-noinfo, NVD-CWE-Other]
+  kev_as_of: null              # YYYY-MM-DD, null = every entry of the snapshot
+  uncertain_epss_threshold: 0.10
+  negatives_per_positive: 10
+  match_on: [year, cwe_family, vendor]
+  evaluation_fraction: 0.20
+  calibration_fraction: 0.20   # share of the training split kept for calibration
+  outlier_z: 3.0
+  outlier_action: flag         # flag | drop [unstated]
+  prior_strength: 10           # smoothing of the CWE and ATT&CK priors [unstated]
+  out_of_time:
+    year: 2025
+    sample_size: 1284
+    kev_as_of: "2026-12-01"
+  label_sensitivity:
+    widened_ratio: 20
+
+# ------------------------------------------------- organisational environment (3.1, 6.2.2)
+exposure:                      # Equation (3)
+  software_match: 0.35
+  reachability: 0.25
+  criticality: 0.20
+  control_gap: 0.15
+  epss: 0.05
+
+environment:
+  assets_per_profile: 400
+  components_per_asset: [8, 15]
+  criticality_range: [0.1, 1.0]
+  criticality_beta: [2.0, 3.0]
+  control_probability: 0.6
+  disruption_rate: [0.05, 0.25]        # range of the per-product rate pi_sw
+  patches_per_asset: 33                # 1,860 records over 57 hosts (Table 6)
+  patch_history_months: 24             # Table 6
+  # Assets assessed per vulnerability, drawn at random among all matching assets; null
+  # keeps every match. [unstated] Without a limit the pairing rule gives an order of
+  # magnitude more pairs than the 34,600 of Section 6.2.2 (docs/IMPLEMENTATION_NOTES.md).
+  max_assets_per_vulnerability: 10
+  zones:
+    # reach is stated for dmz_external and admin_tier only; the three values between
+    # them and the adjacency lists are [unstated].
+    dmz_external:     {probability: 0.15, reach: 1.0, external: true,  adjacent: [dmz_internal]}
+    dmz_internal:     {probability: 0.20, reach: 0.8, external: false, adjacent: [dmz_external, application_tier]}
+    application_tier: {probability: 0.35, reach: 0.6, external: false, adjacent: [dmz_internal, database_tier, admin_tier]}
+    database_tier:    {probability: 0.20, reach: 0.4, external: false, adjacent: [application_tier, admin_tier]}
+    admin_tier:       {probability: 0.10, reach: 0.2, external: false, adjacent: [application_tier, database_tier]}
+  # The paper states that the five profiles differ in zone composition, criticality
+  # and control coverage, and publishes the parameters of the whole population only.
+  # The offsets below [unstated] are added to those parameters and sum to zero over
+  # the profiles, so that the population keeps the published composition.
+  # Zone order: dmz_external, dmz_internal, application, database, admin.
+  profiles:
+    critical_infrastructure: {zone_offset: [-0.05, -0.02,  0.00,  0.02,  0.05], beta_offset: [ 0.4, -0.4], control_offset:  0.05}
+    financial_services:      {zone_offset: [ 0.02,  0.02, -0.03,  0.02, -0.03], beta_offset: [ 0.2, -0.2], control_offset:  0.10}
+    healthcare:              {zone_offset: [-0.02,  0.00,  0.03,  0.01, -0.02], beta_offset: [ 0.1, -0.1], control_offset: -0.05}
+    manufacturing:           {zone_offset: [-0.02, -0.02,  0.04, -0.03,  0.03], beta_offset: [-0.3,  0.3], control_offset: -0.08}
+    public_sector:           {zone_offset: [ 0.07,  0.02, -0.04, -0.02, -0.03], beta_offset: [-0.4,  0.4], control_offset: -0.02}
+
+criticality_buckets: {high: 0.7, medium: 0.4}
+
+outcome_model:                 # Equations (29) to (34)
+  compensate_disruption_factor: 0.3
+  exploit_kev: 0.85
+  exploit_other: 0.25
+  prevention_efficacy: [0.85, 0.95]
+  analyst:
+    high_criticality: 0.7
+    patch_min_urgency: 0.4
+    permissive_max_urgency: 0.6
+    base_acceptance: 0.85
+    regression_slope: 0.35
+
+threat_shift:                  # Section 6.2.2, Experiment 2
+  cycle: 400
+  cwe_fraction: 0.30
+  epss_shift: 0.35
+  label_delay_days: 30
+  days_per_cycle: 1            # [unstated]
+
+# ----------------------------------------------------------- agents (5.2, 6.2.4)
+agents:
+  task_model: llama_3_1_8b
+  supervisor_model: mistral_7b
+  variant: original            # original | revised | trace | independent
+  score_decimals: 2
+  max_affected_products: 5     # products listed in the prompt [unstated]
+  mask_token: "unknown"        # value shown for a masked field [unstated]
+  default_score: 0.5
+  default_confidence: 0.3
+  retry_instruction: "Respond with valid JSON only."
+  worked_examples: 3           # revised prompts, drawn from the fine-tuning split
+  consistency_check:           # semantic contradiction check [unstated]
+    high_terms: [critical, severe, extreme, very high, urgent, imminent]
+    low_terms: [negligible, minimal, very low, unlikely, insignificant]
+    high_requires_at_least: 0.4
+    low_requires_at_most: 0.6
+
+inference:
+  backend: vllm                # vllm | transformers
+  dtype: bfloat16
+  max_batch_size: 32
+  max_new_tokens: 512
+  max_model_length: 4096       # leaves room for the retrieved records of RAG-LLM
+  gpu_memory_utilization: 0.90
+  attention_batch_size: 4      # forward passes that read decoder attention
+
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: [q_proj, v_proj]
+
+training:
+  learning_rate: 3.0e-4
+  batch_size: 16
+  gradient_accumulation: 1
+  max_sequence_length: 1024
+  max_sequence_length_revised: 1536   # [unstated] the revised prompts also carry three worked examples
+  epochs: 10
+  weight_decay: 0.0            # [unstated]
+  max_grad_norm: 1.0           # [unstated]
+  gradient_checkpointing: true
+  alpha_va: 0.6                # Equation (15)
+  beta_ca: 0.7                 # Equation (17)
+  completion_loss_weight: 1.0  # token loss that teaches the JSON format [unstated]
+  confidence_labels: {kev: 0.9, poc: 0.7, other: 0.5}
+
+# -------------------------------------------------------- bandit policies (4, 6.2.4)
+bandits:
+  assignment: {vulnerability: thompson, contextual: discounted_ucb, supervisor: sliding_window_ucb}
+  beta_prior: [1.0, 1.0]
+  discount: 0.85
+  window: 80
+  bonus_epsilon: 1.0e-6
+  exploration_coefficient: 1.0 # factor on the bonus; 1.0 is Equations (10), (13), (18)
+  epss_quantiles: [0.25, 0.50, 0.75]
+
+decision:
+  actions: [patch, compensate, defer, accept]
+  risk_removed:      {patch: 1.0, compensate: 0.6, defer: 0.1, accept: 0.0}   # eta(a)
+  disruption_factor: {patch: 1.0, compensate: 0.3, defer: 0.0, accept: 0.0}   # kappa(a, rho) / rho
+  risk_weight: 1.0             # omega_r
+  cost_weight: 0.4             # omega_c
+  escalation_window: 3         # T_escalate
+  fallback_actions: [patch, compensate, defer]  # admissible when an agent is flagged [unstated]
+  risk_bands: {very_high: 0.85, high: 0.70, medium: 0.40}  # read off Table 20 [unstated]
+
+reward: {exposure: 0.35, exploitation: 0.35, acceptance: 0.15, disruption: 0.15}  # Equation (27)
+
+# ------------------------------------------------------ integrity verification (5.3.2)
+integrity:
+  trees: 200
+  subsample: 256
+  window: 500
+  target_false_positive_rate: 0.08
+  refit_every: 50              # verified outputs between refits [unstated]
+  z_score_limit: 2.0           # rolling z-score baseline (Section 6.5)
+
+# ------------------------------------------------------------ explanations (3.7)
+explain:
+  reference_window: 2000       # W
+  retrain_every: 100           # T_retrain
+  surrogate: {learning_rate: 0.05, max_iter: 200, max_leaf_nodes: 15, min_samples_leaf: 20}  # [unstated]
+  policy_tree: {max_depth: 4, min_samples_leaf: 20}                                          # [unstated]
+  lime:
+    neighbours: 500
+    kernel_width: 0.75
+    nonzero: 5
+    ridge: 1.0                 # [unstated]
+    keep_probability: 0.5      # [unstated]
+  attention:
+    layers: 4
+    fields: [r_hat, zone, adj_zones, ext_reachable, crit, sw_vers, ctrl, H_patch]
+  counterfactual:
+    lambda: 1.0
+    max_candidates: 40
+    # operational cost of each admissible change [unstated]
+    costs: {apply_patch: 1.0, activate_control: 2.0, remove_external_reachability: 3.0, relocate_asset: 4.0}
+  deletion_top_k: 3
+  trace: {cited_fields: 3, min_overlap: 2, score_tolerance: 0.01}  # min_overlap [unstated]
+
+# ------------------------------------------------------------- baselines (6.2.5)
+baselines:
+  xgboost: {n_estimators: 400, max_depth: 5, learning_rate: 0.05, subsample: 0.9, colsample_bytree: 0.9}  # [unstated]
+  securebert: {epochs: 5, learning_rate: 2.0e-5, batch_size: 16, max_length: 512, weight_decay: 0.01}      # [unstated]
+  rag: {top_k: 8, fine_tuned: false, description_characters: 500}   # length limit [unstated]
+  dqn:
+    hidden_units: 64           # [unstated]
+    learning_rate: 1.0e-3      # [unstated]
+    batch_size: 32             # [unstated]
+    discount: 0.9              # [unstated]
+    replay_capacity: 10000
+    target_refresh: 200
+    epsilon: [0.30, 0.05]
+  static_cvss_action:          # fixed severity mapping of the static policy [unstated]
+    - {min_cvss: 9.0, action: patch}
+    - {min_cvss: 7.0, action: compensate}
+    - {min_cvss: 4.0, action: defer}
+    - {min_cvss: 0.0, action: accept}
+
+# ---------------------------------------------------------------- calibration (6.2.4)
+calibration:
+  source: config               # config = values above | calibrated = result of `hiervulex calibrate`
+  folds: 5
+  cycles: 1000
+  discount_grid: [0.70, 0.80, 0.85, 0.90, 0.99]
+  window_grid: [20, 40, 80, 120, 200]
+  risk_weight_grid: [1.0]
+  cost_weight_grid: [0.1, 0.2, 0.4, 0.8]
+  reward_grid:                 # (exposure, exploitation, acceptance, disruption)
+    default:            [0.35, 0.35, 0.15, 0.15]
+    risk_averse:        [0.20, 0.45, 0.10, 0.25]
+    throughput:         [0.50, 0.25, 0.15, 0.10]
+    zero_exploitation:  [0.55, 0.00, 0.20, 0.25]
+    zero_disruption:    [0.40, 0.40, 0.20, 0.00]
+
+# ---------------------------------------------------------------- evaluation (6)
+evaluation:
+  significance: 0.05
+  bootstrap_resamples: 2000
+  recall_at_workload: 0.10
+
+experiments:
+  mab:
+    cycles: 1000
+    policies: {Static baseline: static, DQN policy: dqn, Discounted UCB: discounted_ucb, Thompson Sampling: thompson, SW-UCB: sliding_window_ucb}
+    accuracy_window: 100       # cycles before and after the shift behind Acc_pre and Acc_post [unstated]
+    smoothing: 25              # rolling mean used for the recovery time and the plot [unstated]
+    window_values: [20, 40, 80, 120, 200]           # Figure 6a
+    discount_values: [0.70, 0.80, 0.85, 0.90, 0.99] # Figure 6b
+    cost_weight_values: [0.1, 0.4, 0.8]
+    reward_weights:            # (exposure, exploitation, acceptance, disruption), Table 12
+      Default (balanced):    [0.35, 0.35, 0.15, 0.15]
+      Risk-averse:           [0.20, 0.45, 0.10, 0.25]
+      Throughput-oriented:   [0.50, 0.25, 0.15, 0.10]
+      Zero exploitation:     [0.55, 0.00, 0.20, 0.25]
+      Zero disruption:       [0.40, 0.40, 0.20, 0.00]
+  model_variation: [llama_3_1_8b, mistral_7b, llama_3_2_3b, qwen3_8b, gemma_3_12b]
+  poisoning:
+    rates: [0.05, 0.10, 0.15, 0.20, 0.25, 0.30]
+    cycles: 1000
+    inflated_epss: [0.75, 0.99]
+    target_cvss: [4.0, 7.0]
+    deflated_epss: [0.01, 0.05]
+    field_perturbation: 0.25
+    targeted_fields: 2
+    scenario_rate: 0.30
+    ramp_cycles: 600
+  scalability:
+    volumes: [1000, 2500, 5000, 10000, 20000, 40000]
+    reported: [1000, 10000, 40000]
+    timing_passes: 20
+    pairs_per_record: 1        # assets assessed per additional record [unstated]
+  review:
+    cases_per_stratum: 20
+    poisoned_cases: 6
+    poisoning_rate: 0.30

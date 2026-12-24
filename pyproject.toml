@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hiervulex"
+version = "1.0.0"
+description = "HierVulEx: a hierarchical secure agentic AI framework for dynamic cybersecurity risk assessment"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.26",
+  "pandas>=2.1",
+  "pyarrow>=14",
+  "scipy>=1.11",
+  "scikit-learn>=1.4",
+  "xgboost>=2.0",
+  "pyyaml>=6.0",
+  "requests>=2.31",
+  "json-repair>=0.30",
+  "joblib>=1.3",
+  "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+llm = [
+  "torch>=2.4",
+  "transformers>=4.51",
+  "peft>=0.13",
+  "sentence-transformers>=3.0",
+  "vllm>=0.6.4",
+]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+hiervulex = "hiervulex.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
